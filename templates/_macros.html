@@ -1,0 +1,29 @@
+{% macro report_head(report, lede) %}
+<section class="rhead">
+  <div class="rhead__copy">
+    <p class="eyebrow mono">Report {{ report.number }} of {{ reports|length }}</p>
+    <h1 class="display display--md">{{ report.title }}</h1>
+    <p class="lede">{{ lede }}</p>
+  </div>
+  <details class="query">
+    <summary><span class="mono">SQL</span> View the report query</summary>
+    <pre class="mono"><code>{{ report.query }}</code></pre>
+    <p class="query__note">Written against the raw NTSB tables. The same logic runs in the Python ETL over all three source files.</p>
+  </details>
+</section>
+{% endmacro %}
+
+{% macro year_range(prefix) %}
+<div class="field field--years">
+  <span class="field__label">Years</span>
+  <div class="years">
+    <select id="{{ prefix }}-from" aria-label="From year">
+      {% for y in range(meta.first_year, meta.last_year + 1) %}<option value="{{ y }}"{% if y == meta.first_year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    <span aria-hidden="true">–</span>
+    <select id="{{ prefix }}-to" aria-label="To year">
+      {% for y in range(meta.first_year, meta.last_year + 1) %}<option value="{{ y }}"{% if y == meta.last_year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </div>
+</div>
+{% endmacro %}

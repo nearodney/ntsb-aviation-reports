@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block body_class %}page-home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero__copy">
+    <p class="eyebrow mono">Demo · three prebuilt report queries</p>
+    <h1 class="display">Sixty years of aviation accidents, <em>three ways in.</em></h1>
+    <p class="lede">Every NTSB accident and incident record from {{ meta.first_year }} to {{ meta.latest_event_date[:4] }},
+      extracted from the raw Microsoft Access (<span class="mono">.mdb</span>) release and
+      shaped into three example reports. Pick a tab to run its query.</p>
+  </div>
+  <dl class="hero__stats">
+    <div><dt>Events on file</dt><dd>{{ meta.total_events|num }}</dd></div>
+    <div><dt>Accidents</dt><dd>{{ meta.accidents|num }}</dd></div>
+    <div><dt>Incidents</dt><dd>{{ meta.incidents|num }}</dd></div>
+    <div><dt>Fatal events</dt><dd>{{ meta.fatal_events|num }}</dd></div>
+  </dl>
+</section>
+
+<section class="folders" aria-label="Report tabs">
+  {% set r1 = reports[0] %}{% set r2 = reports[1] %}{% set r3 = reports[2] %}
+
+  <a class="folder folder--1" href="/reports/{{ r1.slug }}/" style="--i:0">
+    <span class="folder__tab"><span class="mono">{{ r1.number }}</span> {{ r1.tab }}</span>
+    <div class="folder__body">
+      <h2>{{ r1.title }}</h2>
+      <p>{{ r1.summary }}</p>
+      <ol class="mini-bars">
+        {% for row in mm.top[:5] %}
+        <li>
+          <span class="mini-bars__label mono">{{ row.make }}:{{ row.model }}</span>
+          <span class="mini-bars__bar" style="--w:{{ (row.n / mm.max * 100)|round(1) }}%"></span>
+          <span class="mini-bars__val mono">{{ row.n|num }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      <span class="folder__cta">Open report <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+
+  <a class="folder folder--2" href="/reports/{{ r2.slug }}/" style="--i:1">
+    <span class="folder__tab"><span class="mono">{{ r2.number }}</span> {{ r2.tab }}</span>
+    <div class="folder__body">
+      <h2>{{ r2.title }}</h2>
+      <p>{{ r2.summary }}</p>
+      {% set max_ap = ap.cards|map(attribute='total')|max %}
+      <svg class="mini-map" viewBox="0 0 320 170" role="img" aria-label="Five airports on a map of the United States, sized by event count">
+        {% for lon in range(-125, -64, 10) %}
+        <line x1="{{ (lon + 126) / 60 * 320 }}" y1="0" x2="{{ (lon + 126) / 60 * 320 }}" y2="170" class="grat"/>
+        {% endfor %}
+        {% for lat in range(25, 51, 5) %}
+        <line x1="0" y1="{{ (51 - lat) / 27 * 170 }}" x2="320" y2="{{ (51 - lat) / 27 * 170 }}" class="grat"/>
+        {% endfor %}
+        {% for c in ap.cards %}
+        {% set x = (c.lon + 126) / 60 * 320 %}{% set y = (51 - c.lat) / 27 * 170 %}
+        <circle cx="{{ x|round(1) }}" cy="{{ y|round(1) }}" r="{{ (4 + (c.total / max_ap) ** 0.5 * 16)|round(1) }}" class="mini-map__ring"/>
+        <circle cx="{{ x|round(1) }}" cy="{{ y|round(1) }}" r="2.5" class="mini-map__dot"/>
+        <text x="{{ (x + (-10 if c.icao == 'KJFK' else 10))|round(1) }}" y="{{ (y - 8)|round(1) }}" class="mini-map__label{% if c.icao == 'KJFK' %} is-end{% endif %}">{{ c.icao }} · {{ c.total }}</text>
+        {% endfor %}
+      </svg>
+      <span class="folder__cta">Open report <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+
+  <a class="folder folder--3" href="/reports/{{ r3.slug }}/" style="--i:2">
+    <span class="folder__tab"><span class="mono">{{ r3.number }}</span> {{ r3.tab }}</span>
+    <div class="folder__body">
+      <h2>{{ r3.title }}</h2>
+      <p>{{ r3.summary }}</p>
+      {% set acc = sev['ACC'] %}
+      <div class="mini-heat" role="img" aria-label="Accidents by highest injury and aircraft damage">
+        <span></span>
+        {% for d in damage_order[:4] %}<span class="mini-heat__h mono">{{ d }}</span>{% endfor %}
+        {% for row in acc.matrix[:4] %}
+          <span class="mini-heat__h mono">{{ row.inj }}</span>
+          {% for c in row.cells[:4] %}
+          <span class="mini-heat__c" style="--a:{{ (c.share ** 0.5)|round(3) }}" title="{{ row.inj }}:{{ c.dmg }} — {{ c.n|num }}"></span>
+          {% endfor %}
+        {% endfor %}
+      </div>
+      <span class="folder__cta">Open report <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+</section>
+
+<section class="pipeline">
+  <div class="pipeline__head">
+    <p class="eyebrow mono">How the data gets here</p>
+    <h2 class="display display--sm">From raw <span class="mono">.mdb</span> to report</h2>
+  </div>
+  <ol class="pipeline__steps">
+    <li>
+      <span class="mono">01 · Download</span>
+      <p>The NTSB ships the database as Access files: <span class="mono">avall.zip</span> (2008–present),
+        <span class="mono">Pre2008.zip</span> (1982–2007) and <span class="mono">PRE1982.zip</span> (1962–1981).</p>
+    </li>
+    <li>
+      <span class="mono">02 · Extract</span>
+      <p>A Python ETL reads the <span class="mono">events</span> and <span class="mono">aircraft</span> tables
+        (and the flat pre-1982 table) with a pure-Python MDB parser and maps every era onto the codes in codman.pdf.</p>
+    </li>
+    <li>
+      <span class="mono">03 · Aggregate</span>
+      <p>Each report query is run once and stored as a compact dataset, so filters respond instantly in the browser.</p>
+    </li>
+    <li>
+      <span class="mono">04 · Render</span>
+      <p>Python renders these pages with Jinja2 at deploy time, so every report has numbers on it before any script runs.</p>
+    </li>
+  </ol>
+</section>
+{% endblock %}

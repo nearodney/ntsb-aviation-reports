@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NTSB Aviation Accident Reports{% endblock %} · Flight Record</title>
+  <meta name="description" content="{% block description %}Demo reports over the NTSB aviation accident database, {{ meta.first_year }}–present.{% endblock %}">
+  <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&family=Public+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet">
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="masthead__inner">
+      <a class="brand" href="/" aria-label="Flight Record home">
+        <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M20 4v6M20 30v6M4 20h6M30 20h6" stroke="currentColor" stroke-width="2"/>
+          <path d="M20 11l3.2 7.2H31l-6.4 4.4 2.6 7.4L20 25.4 12.8 30l2.6-7.4L9 18.2h7.8z" fill="var(--accent)"/>
+        </svg>
+        <span class="brand__text">
+          <strong>Flight Record</strong>
+          <small>NTSB aviation accident reports · {{ meta.first_year }}–present</small>
+        </span>
+      </a>
+      <p class="masthead__stamp mono">
+        <span>{{ meta.total_events|num }} events</span>
+        <span>data through {{ meta.latest_event_date }}</span>
+      </p>
+    </div>
+    <nav class="tabs" aria-label="Reports">
+      <div class="tabs__inner">
+        {% for r in reports %}
+        {% set href = '/reports/' ~ r.slug ~ '/' %}
+        <a class="tab{% if report is defined and report.slug == r.slug %} is-active{% endif %}"
+           href="{{ href }}"{% if report is defined and report.slug == r.slug %} aria-current="page"{% endif %}>
+          <span class="tab__num mono">{{ r.number }}</span>
+          <span class="tab__label">{{ r.tab }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <div>
+        <p class="footer__title">Source</p>
+        <p>National Transportation Safety Board aviation accident database, downloaded from
+          <a href="https://data.ntsb.gov/avdata" rel="noopener">data.ntsb.gov/avdata</a>.
+          Field names follow the NTSB coding manual (codman.pdf). Demo use only, not an official NTSB product.</p>
+      </div>
+      <ul class="footer__sources mono">
+        {% for s in meta.sources %}
+        <li><span>{{ s.file }}</span><span>{{ s.coverage }}</span><span>{{ s.records|num }} records</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

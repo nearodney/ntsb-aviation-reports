@@ -1,0 +1,2 @@
+# Installed automatically by Netlify before `python build.py` runs.
+Jinja2==3.1.6

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import report_head, year_range %}
+{% block title %}Airport accident map{% endblock %}
+{% block body_class %}page-report page-map{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+{{ report_head(report, "Every accident and incident the NTSB recorded at five of the busiest US hubs, matched on the event airport identifier ev_nr_apt_id (FAA or ICAO form). Records without usable coordinates are arranged in a ring around the airport so each one stays clickable.") }}
+
+<section class="map-layout">
+  <aside class="panel map-side" aria-label="Airports and filters">
+    <fieldset class="airport-list">
+      <legend class="field__label">Airports <span class="mono">ICAO</span></legend>
+      {% for c in view.cards %}
+      <div class="airport" data-icao="{{ c.icao }}">
+        <label class="airport__pick">
+          <input type="checkbox" value="{{ c.icao }}" checked>
+          <span class="airport__code mono">{{ c.icao }}</span>
+          <span class="airport__name">{{ c.name }}<small>{{ c.city }}</small></span>
+          <span class="airport__count mono" data-count="{{ c.icao }}">{{ c.total }}</span>
+        </label>
+        <button type="button" class="airport__zoom" data-zoom="{{ c.icao }}" aria-label="Zoom to {{ c.icao }}" title="Zoom to {{ c.icao }}">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1v5M10 14v5M1 10h5M14 10h5" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+      </div>
+      {% endfor %}
+    </fieldset>
+
+    <div class="field">
+      <span class="field__label">Investigation type <span class="mono">ev_type</span></span>
+      <div class="seg" role="radiogroup" aria-label="Investigation type" id="map-type">
+        <button type="button" role="radio" aria-checked="true" data-v="ALL">All</button>
+        <button type="button" role="radio" aria-checked="false" data-v="ACC">Accidents</button>
+        <button type="button" role="radio" aria-checked="false" data-v="INC">Incidents</button>
+      </div>
+    </div>
+    {{ year_range("map") }}
+    <label class="toggle"><input type="checkbox" id="map-fatal"> Fatal events only</label>
+
+    <div class="legend legend--stack">
+      <span class="field__label">Highest injury</span>
+      {% for code in injury_order %}
+      <span><i class="dot dot--{{ code|lower }}"></i>{{ injury_levels[code] }}</span>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <div class="panel map-panel">
+    <div id="map" class="map" role="region" aria-label="Accident map">
+      <div class="map__fallback">
+        <p>Loading map…</p>
+      </div>
+    </div>
+    <p class="map-meta muted small" id="map-meta">{{ view.total|num }} events across five airports</p>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel__head">
+    <h2>Events by decade</h2>
+    <p class="muted">Stacked by airport, for the current filter</p>
+  </header>
+  <div class="decades" id="map-decades"><div class="skeleton skeleton--chart"></div></div>
+</section>
+
+<section class="panel table-panel">
+  <header class="panel__head">
+    <h2>Event records</h2>
+    <p class="muted" id="map-table-meta">Newest first</p>
+  </header>
+  <div class="table-wrap">
+    <table class="data" id="map-table">
+      <thead>
+        <tr>
+          <th>ev_date</th><th>Airport</th><th>ntsb_no</th><th>ev_type</th>
+          <th>Highest injury</th><th>Damage</th><th class="num">Fatalities</th><th>Aircraft</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="table-foot">
+    <button type="button" class="btn" id="map-more" hidden>Show 50 more</button>
+    <p class="muted small">Records from 1965–1981 carry no airport identifier, so they are matched on airport name and city (for example STAPLETON for Denver, which held the DEN identifier until 1995). Events before 28 Feb 1995 at DEN are drawn at Stapleton. Coordinates more than 25 km from the airport are treated as entry errors.</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>window.NTSB = {
+  dataset: "{{ dataset('airport_map.json') }}",
+  injury: {{ injury_levels|tojson }}, damage: {{ damage_levels|tojson }}, types: {{ event_types|tojson }}
+};</script>
+<script src="{{ asset('js/common.js') }}"></script>
+<script src="{{ asset('js/airport_map.js') }}"></script>
+{% endblock %}

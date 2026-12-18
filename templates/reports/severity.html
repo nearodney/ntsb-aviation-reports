@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import report_head, year_range %}
+{% block title %}Investigation type by injury : damage{% endblock %}
+{% block body_class %}page-report page-sev{% endblock %}
+{% block content %}
+{{ report_head(report, "For each investigation type (ev_type), how the highest injury level of the event (ev_highest_injury) lines up against the aircraft damage level (damage). When several aircraft were involved, the most severe damage is used.") }}
+
+{% set acc = view['ACC'] %}
+<section class="panel controls" aria-label="Filters">
+  <div class="field">
+    <span class="field__label">Investigation type <span class="mono">ev_type</span></span>
+    <div class="seg" role="radiogroup" aria-label="Investigation type" id="sev-type">
+      <button type="button" role="radio" aria-checked="true" data-v="ACC">Accident <span class="mono">ACC</span></button>
+      <button type="button" role="radio" aria-checked="false" data-v="INC">Incident <span class="mono">INC</span></button>
+      <button type="button" role="radio" aria-checked="false" data-v="ALL">Both</button>
+    </div>
+  </div>
+  {{ year_range("sev") }}
+</section>
+
+<section class="sev-layout">
+  <div class="panel">
+    <header class="panel__head">
+      <h2>Highest injury × aircraft damage <span class="muted" id="sev-heat-label">Accidents</span></h2>
+      <p class="muted" id="sev-total">{{ acc.total|num }} events</p>
+    </header>
+    <div class="table-wrap">
+      <table class="heat" id="sev-heat">
+        <thead>
+          <tr>
+            <th scope="col" class="heat__corner"><span>injury ↓</span><span>damage →</span></th>
+            {% for d in damage_order %}<th scope="col"><span class="mono">{{ d }}</span><small>{{ damage_levels[d] }}</small></th>{% endfor %}
+            <th scope="col" class="heat__tot">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in acc.matrix %}
+          <tr>
+            <th scope="row"><i class="dot dot--{{ row.inj|lower }}"></i><span class="mono">{{ row.inj }}</span><small>{{ injury_levels[row.inj] }}</small></th>
+            {% for c in row.cells %}
+            <td style="--a:{{ (c.share ** 0.6)|round(3) }}" class="{% if c.share > 0.45 %}is-dark{% endif %}" title="{{ row.inj }}:{{ c.dmg }}">{{ c.n|num if c.n else '·' }}</td>
+            {% endfor %}
+            <td class="heat__tot">{{ row.total|num }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            {% for t in acc.col_totals %}<td class="heat__tot">{{ t|num }}</td>{% endfor %}
+            <td class="heat__tot strong">{{ acc.total|num }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <header class="panel__head">
+      <h2>Top injury:damage combinations</h2>
+      <p class="muted">Share of events</p>
+    </header>
+    <ol class="ranked" id="sev-ranked">
+      {% for r in acc.ranked[:10] %}
+      <li>
+        <span class="ranked__combo mono"><i class="dot dot--{{ r.inj|lower }}"></i>{{ r.combo }}</span>
+        <span class="ranked__bar"><span style="--w:{{ (r.n / acc.ranked[0].n * 100)|round(1) }}%" class="fill fill--{{ r.inj|lower }}"></span></span>
+        <span class="ranked__val mono">{{ r.n|num }} <small>{{ r.pct|pct }}</small></span>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="panel table-panel">
+  <header class="panel__head">
+    <h2>Query result</h2>
+    <p class="muted">investigation_type · injury_damage · events</p>
+  </header>
+  <div class="table-wrap">
+    <table class="data" id="sev-result">
+      <thead>
+        <tr><th>investigation_type</th><th>injury_damage</th><th>Meaning</th><th class="num">events</th><th class="num">share of type</th></tr>
+      </thead>
+      <tbody>
+        {% for t in ['ACC', 'INC'] %}
+        {% for r in view[t].ranked %}
+        <tr>
+          <td>{{ event_types[t] }} <span class="mono muted">{{ t }}</span></td>
+          <td class="mono">{{ r.combo }}</td>
+          <td class="muted">{{ injury_levels[r.inj] }} injury · {{ damage_levels[r.dmg] }} damage</td>
+          <td class="num strong">{{ r.n|num }}</td>
+          <td class="num">{{ r.pct|pct }}</td>
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-foot">
+    <p class="muted small">1965–1981 records use the older injury index and damage codes, mapped onto the modern values (for example C = serious → SERS, S = substantial → SUBS). Events with no injury or damage recorded are shown as UNK.</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>window.NTSB = {
+  dataset: "{{ dataset('severity.json') }}",
+  injury: {{ injury_levels|tojson }}, damage: {{ damage_levels|tojson }}, types: {{ event_types|tojson }},
+  injuryOrder: {{ injury_order|tojson }}, damageOrder: {{ damage_order|tojson }}
+};</script>
+<script src="{{ asset('js/common.js') }}"></script>
+<script src="{{ asset('js/severity.js') }}"></script>
+{% endblock %}

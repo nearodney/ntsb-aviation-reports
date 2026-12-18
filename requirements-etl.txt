@@ -1,0 +1,2 @@
+# Only needed to refresh data/ from the raw NTSB .mdb files (python -m ntsb_reports.etl).
+access-parser==0.0.6

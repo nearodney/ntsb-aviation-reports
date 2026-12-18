@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import report_head, year_range %}
+{% block title %}Accidents by make & model{% endblock %}
+{% block body_class %}page-report page-mm{% endblock %}
+{% block content %}
+{{ report_head(report, "How many accidents each aircraft type has been involved in, grouped by the raw acft_make and acft_model columns. Choose a make and model from the pulldowns, or type a make:model pair such as AIRBUS:A380 or BOEING:737-200.") }}
+
+<section class="panel controls" aria-label="Filters">
+  <div class="field">
+    <label class="field__label" for="mm-make">Make <span class="mono">acft_make</span></label>
+    <select id="mm-make" disabled>
+      <option value="">All makes</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="field__label" for="mm-model">Model <span class="mono">acft_model</span></label>
+    <select id="mm-model" disabled>
+      <option value="">All models</option>
+    </select>
+  </div>
+  <div class="field field--grow">
+    <label class="field__label" for="mm-search">Make:Model search</label>
+    <input id="mm-search" type="search" placeholder="e.g. boeing:737 or :a380" autocomplete="off" spellcheck="false">
+  </div>
+  {{ year_range("mm") }}
+  <div class="field field--picks">
+    <span class="field__label">Examples</span>
+    <div class="chips">
+      <button type="button" class="chip" data-make="AIRBUS" data-model="A380">AIRBUS:A380</button>
+      <button type="button" class="chip" data-make="BOEING" data-model="737-200">BOEING:737-200</button>
+      <button type="button" class="chip" data-make="CESSNA" data-model="172">CESSNA:172</button>
+      <button type="button" class="chip" data-make="ROBINSON" data-model="R44">ROBINSON:R44</button>
+      <button type="button" class="chip chip--ghost" data-reset>Reset</button>
+    </div>
+  </div>
+</section>
+
+<section class="kpis" aria-live="polite">
+  <div class="kpi"><span class="kpi__label">Accidents</span><span class="kpi__val" id="mm-k-acc">{{ view.total|num }}</span></div>
+  <div class="kpi"><span class="kpi__label">Fatal accidents</span><span class="kpi__val" id="mm-k-fat">{{ view.fatal|num }}</span></div>
+  <div class="kpi"><span class="kpi__label">% fatal</span><span class="kpi__val" id="mm-k-pct">{{ (view.fatal / view.total * 100)|pct }}</span></div>
+  <div class="kpi"><span class="kpi__label">Make:model groups</span><span class="kpi__val" id="mm-k-grp">{{ view.row_count|num }}</span></div>
+</section>
+
+<section class="panel chart-panel">
+  <header class="panel__head">
+    <h2>Accidents per year <span class="muted" id="mm-chart-label">all makes and models</span></h2>
+    <p class="legend"><span class="sw sw--acc"></span>Accidents <span class="sw sw--fat"></span>Fatal accidents</p>
+  </header>
+  <div class="yearchart" id="mm-chart" role="img" aria-label="Accidents per year for the current filter">
+    <div class="skeleton skeleton--chart"></div>
+  </div>
+</section>
+
+<section class="panel table-panel">
+  <header class="panel__head">
+    <h2>Accident count by make and model</h2>
+    <p class="muted" id="mm-table-meta">Top {{ view.top|length }} of {{ view.row_count|num }} groups</p>
+  </header>
+  <div class="table-wrap">
+    <table class="data" id="mm-table">
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th><button type="button" data-sort="make">acft_make</button></th>
+          <th><button type="button" data-sort="model">acft_model</button></th>
+          <th class="num"><button type="button" data-sort="n" class="is-desc">Accidents</button></th>
+          <th class="num"><button type="button" data-sort="f">Fatal</button></th>
+          <th class="num"><button type="button" data-sort="p">% fatal</button></th>
+          <th class="num">Years</th>
+          <th class="bar-col" aria-label="Relative count"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in view.top %}
+        <tr>
+          <td class="num muted">{{ loop.index }}</td>
+          <td>{{ r.make }}</td>
+          <td class="mono">{{ r.model }}</td>
+          <td class="num strong">{{ r.n|num }}</td>
+          <td class="num">{{ r.f|num }}</td>
+          <td class="num">{{ (r.f / r.n * 100)|pct }}</td>
+          <td class="num muted">—</td>
+          <td class="bar-col"><span class="cellbar" style="--w:{{ (r.n / view.max * 100)|round(1) }}%"></span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-foot">
+    <button type="button" class="btn" id="mm-more" hidden>Show 50 more</button>
+    <p class="muted small">Makes are upper-cased and corporate suffixes are folded (CESSNA AIRCRAFT CO → CESSNA); models are kept as recorded, so variants like 737-2H4 appear separately. An event counts once per make:model; a collision between two different types counts under both.</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>window.NTSB = { dataset: "{{ dataset('make_model.json') }}" };</script>
+<script src="{{ asset('js/common.js') }}"></script>
+<script src="{{ asset('js/make_model.js') }}"></script>
+{% endblock %}
